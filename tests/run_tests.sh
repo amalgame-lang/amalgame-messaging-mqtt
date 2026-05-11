@@ -65,7 +65,7 @@ fi
 echo ""
 
 PKG_GIT_URL="github.com/amalgame-lang/amalgame-messaging-mqtt"
-PKG_TAG="${PKG_TAG:-v0.1.0}"
+PKG_TAG="${PKG_TAG:-v0.2.0}"
 if [ "$MQTT_AVAILABLE" = "1" ]; then
     if ! (cd "$PROJ_DIR" && "$AMC" add "$PKG_GIT_URL@$PKG_TAG") > "$BUILD_DIR/install.log" 2>&1; then
         echo "  amc add failed — see $BUILD_DIR/install.log"

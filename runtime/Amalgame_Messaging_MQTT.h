@@ -135,7 +135,7 @@ static inline void _ammqtt_set_rcvtimeo(int fd, i64 ms) {
  * with the clean-session bit set, persistent subscriptions are
  * scoped to this connection only). Returns a non-NULL handle even
  * on failure — call MQTT.IsOpen() to check. */
-static inline AmalgameMQTT* MQTT_Open(code_string host, i64 port, code_string clientId) {
+static inline AmalgameMQTT* Amalgame_Messaging_MQTT_Open(code_string host, i64 port, code_string clientId) {
     _amnet_init_once();
     AmalgameMQTT* m = (AmalgameMQTT*) code_alloc(sizeof(AmalgameMQTT));
     m->fd             = -1;
@@ -245,7 +245,7 @@ static inline AmalgameMQTT* MQTT_Open(code_string host, i64 port, code_string cl
 }
 
 /* Send DISCONNECT (0xE0 0x00) then close the socket. Idempotent. */
-static inline void MQTT_Close(AmalgameMQTT* m) {
+static inline void Amalgame_Messaging_MQTT_Close(AmalgameMQTT* m) {
     if (m && m->fd >= 0) {
         unsigned char dc[2] = { 0xE0, 0x00 };
         send(m->fd, (const char*) dc, 2, 0);  /* best-effort */
@@ -254,18 +254,18 @@ static inline void MQTT_Close(AmalgameMQTT* m) {
     }
 }
 
-static inline code_bool MQTT_IsOpen(AmalgameMQTT* m) {
+static inline code_bool Amalgame_Messaging_MQTT_IsOpen(AmalgameMQTT* m) {
     return (m && m->fd >= 0) ? 1 : 0;
 }
 
-static inline code_string MQTT_LastError(AmalgameMQTT* m) {
+static inline code_string Amalgame_Messaging_MQTT_LastError(AmalgameMQTT* m) {
     if (!m) return "";
     return m->last_error ? m->last_error : "";
 }
 
 /* ── PINGREQ / PINGRESP ─────────────────────────────── */
 
-static inline code_bool MQTT_Ping(AmalgameMQTT* m) {
+static inline code_bool Amalgame_Messaging_MQTT_Ping(AmalgameMQTT* m) {
     if (!m || m->fd < 0) return 0;
     unsigned char req[2]  = { 0xC0, 0x00 };
     if (_ammqtt_send_all(m->fd, req, 2) < 0) {
@@ -291,7 +291,7 @@ static inline code_bool MQTT_Ping(AmalgameMQTT* m) {
  *   Topic Length (2 bytes)
  *   Topic bytes
  *   Payload bytes (rest of packet — no length prefix) */
-static inline code_bool MQTT_Publish(AmalgameMQTT* m, code_string topic, code_string payload) {
+static inline code_bool Amalgame_Messaging_MQTT_Publish(AmalgameMQTT* m, code_string topic, code_string payload) {
     if (!m || m->fd < 0) return 0;
     const char* t = topic   ? topic   : "";
     const char* p = payload ? payload : "";
@@ -330,7 +330,7 @@ static inline code_bool MQTT_Publish(AmalgameMQTT* m, code_string topic, code_st
  *   Packet ID (2 bytes)
  *   Topic Length (2 bytes) + topic bytes
  *   Requested QoS (1 byte) */
-static inline code_bool MQTT_Subscribe(AmalgameMQTT* m, code_string topic) {
+static inline code_bool Amalgame_Messaging_MQTT_Subscribe(AmalgameMQTT* m, code_string topic) {
     if (!m || m->fd < 0) return 0;
     const char* t    = topic ? topic : "";
     size_t      tlen = strlen(t);
@@ -405,7 +405,7 @@ static inline code_bool MQTT_Subscribe(AmalgameMQTT* m, code_string topic) {
  * reading until we hit a PUBLISH or hit the timeout window once.
  *
  * timeout_ms <= 0 blocks indefinitely. */
-static inline code_bool MQTT_WaitMessage(AmalgameMQTT* m, i64 timeout_ms) {
+static inline code_bool Amalgame_Messaging_MQTT_WaitMessage(AmalgameMQTT* m, i64 timeout_ms) {
     if (!m || m->fd < 0) return 0;
     _ammqtt_set_rcvtimeo(m->fd, timeout_ms);
 
@@ -471,12 +471,12 @@ static inline code_bool MQTT_WaitMessage(AmalgameMQTT* m, i64 timeout_ms) {
     }
 }
 
-static inline code_string MQTT_LastTopic(AmalgameMQTT* m) {
+static inline code_string Amalgame_Messaging_MQTT_LastTopic(AmalgameMQTT* m) {
     if (!m || !m->last_topic) return "";
     return m->last_topic;
 }
 
-static inline code_string MQTT_LastPayload(AmalgameMQTT* m) {
+static inline code_string Amalgame_Messaging_MQTT_LastPayload(AmalgameMQTT* m) {
     if (!m || !m->last_payload) return "";
     return m->last_payload;
 }

@@ -1,6 +1,6 @@
 [package]
 name              = "amalgame-messaging-mqtt"
-version           = "0.1.0"
+version           = "0.2.0"
 license           = "Apache-2.0"
 description       = "MQTT 3.1.1 client for Amalgame — pure-protocol over raw TCP, no vendored lib."
 authors           = ["Bastien Mouget"]
