@@ -64,14 +64,34 @@ else
 fi
 echo ""
 
-PKG_GIT_URL="github.com/amalgame-lang/amalgame-messaging-mqtt"
+# ── Stage a fake cache pointing at the local working tree ──
+# Without this, the test .am file's `import Amalgame.Messaging.MQTT`
+# fails because amc has no way to know about the package. `amc
+# package add` needs a published tag, which this CI doesn't have
+# until release time. So we manually craft the cache layout amc
+# expects + a project amalgame.lock pointing into it.
+FAKE_CACHE="$BUILD_DIR/cache"
+PKG_GIT="github.com/amalgame-lang/amalgame-messaging-mqtt"
 PKG_TAG="${PKG_TAG:-v0.2.0}"
-if [ "$MQTT_AVAILABLE" = "1" ]; then
-    if ! (cd "$PROJ_DIR" && "$AMC" add "$PKG_GIT_URL@$PKG_TAG") > "$BUILD_DIR/install.log" 2>&1; then
-        echo "  amc add failed — see $BUILD_DIR/install.log"
-        MQTT_AVAILABLE=0
-    fi
-fi
+FAKE_SHA="deadbeefcafebabe0000000000000000000000ab"
+SHORT_SHA="${FAKE_SHA:0:8}"
+PKG_CACHE_DIR="$FAKE_CACHE/$PKG_GIT/${PKG_TAG}_${SHORT_SHA}"
+
+mkdir -p "$(dirname "$PKG_CACHE_DIR")"
+rm -rf "$PKG_CACHE_DIR"
+ln -s "$PKG_ROOT" "$PKG_CACHE_DIR"
+
+cat > "$PROJ_DIR/amalgame.lock" <<EOF
+[[package]]
+name = "amalgame-messaging-mqtt"
+git  = "$PKG_GIT"
+tag  = "$PKG_TAG"
+rev  = "$FAKE_SHA"
+EOF
+
+export AMALGAME_PACKAGES_DIR="$FAKE_CACHE"
+echo "  cache:   $FAKE_CACHE → $PKG_ROOT"
+echo ""
 
 run_test() {
     local name="$1"
