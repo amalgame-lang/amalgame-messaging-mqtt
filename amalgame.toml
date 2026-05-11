@@ -1,0 +1,26 @@
+[package]
+name              = "amalgame-messaging-mqtt"
+version           = "0.1.0"
+license           = "Apache-2.0"
+description       = "MQTT 3.1.1 client for Amalgame — pure-protocol over raw TCP, no vendored lib."
+authors           = ["Bastien Mouget"]
+required-amalgame = ">=0.5.0"
+
+[stdlib]
+class     = "MQTT"
+header    = "runtime/Amalgame_Messaging_MQTT.h"
+namespace = "Amalgame.Messaging.MQTT"
+
+[stdlib.functions]
+Open         = { returns = "AmalgameMQTT*" }
+Close        = { returns = "void" }
+IsOpen       = { returns = "code_bool" }
+LastError    = { returns = "code_string" }
+Ping         = { returns = "code_bool" }
+Publish      = { returns = "code_bool" }
+Subscribe    = { returns = "code_bool" }
+WaitMessage  = { returns = "code_bool" }
+LastTopic    = { returns = "code_string" }
+LastPayload  = { returns = "code_string" }
+
+[dependencies]
