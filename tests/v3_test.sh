@@ -64,7 +64,7 @@ certfile $W/srv.pem
 keyfile $W/srv.key
 require_certificate true
 EOF
-"$MOSQ" -c m.conf > mosq.log 2>&1 & B=$!
+"$MOSQ" -c "$W/m.conf" > mosq.log 2>&1 & B=$!
 for i in $(seq 1 30); do (echo > /dev/tcp/127.0.0.1/$P1) 2>/dev/null && break; sleep 0.1; done
 if ! kill -0 $B 2>/dev/null; then echo "[FAIL] broker did not start"; cat mosq.log; exit 1; fi
 
