@@ -20,7 +20,9 @@ PKG_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 AMC_REAL="$(readlink -f "$AMC")"
 AMC_RUNTIME="${AMC_RUNTIME:-$(cd "$(dirname "$AMC_REAL")/.." && pwd)/share/amalgame/runtime}"
 [ -d "$AMC_RUNTIME" ] || AMC_RUNTIME="$(dirname "$AMC_REAL")/runtime"
-W="$(mktemp -d -t amqtt3-XXXXXX)"
+# Inside the package, readable by the broker (a system mosquitto may run
+# confined, or as its own user, and not read a private /tmp directory).
+W="$(mktemp -d "$PKG_ROOT/tests/.v3-XXXXXX")"; chmod 755 "$W"
 trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$W"' EXIT
 PASS=0; FAIL=0
 ok() { if [ "$1" = 0 ]; then echo "[PASS] $2"; PASS=$((PASS+1)); else echo "[FAIL] $2"; FAIL=$((FAIL+1)); fi; }
@@ -48,6 +50,7 @@ openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=client
 openssl x509 -req -in cli.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -out cli.pem 2>/dev/null
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 2 -subj "/CN=other CA" -keyout other.key -out other.pem 2>/dev/null
 "$PASSWD" -c -b pw kairos s3cret 2>/dev/null
+chmod 644 "$W"/*.pem "$W"/*.key "$W/pw" 2>/dev/null
 
 P1=$((20000 + RANDOM % 20000)); P2=$((P1 + 1)); P3=$((P1 + 2))
 cat > m.conf <<EOF

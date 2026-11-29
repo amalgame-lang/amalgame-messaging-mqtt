@@ -9,3 +9,4 @@ gen_test
 .DS_Store
 .vscode/
 .idea/
+tests/.v3-*/
