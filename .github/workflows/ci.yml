@@ -42,8 +42,8 @@ jobs:
           # --strip-components=1 peels the `amc-<ver>-linux-x86_64/`
           # root dir so $RUNNER_TEMP/amc-install/amc is the binary.
           tar -xzf amc.tar.gz -C $RUNNER_TEMP/amc-install --strip-components=1
-          echo "AMC=$RUNNER_TEMP/amc-install/amc" >> $GITHUB_ENV
-          echo "AMC_RUNTIME=$RUNNER_TEMP/amc-install/runtime" >> $GITHUB_ENV
+          echo "AMC=$RUNNER_TEMP/amc-install/bin/amc" >> $GITHUB_ENV
+          echo "AMC_RUNTIME=$RUNNER_TEMP/amc-install/share/amalgame/runtime" >> $GITHUB_ENV
       - name: Run tests
         run: ./tests/run_tests.sh "$AMC"
       - name: Run v0.3.0 tests (own Mosquitto, throwaway CA)
