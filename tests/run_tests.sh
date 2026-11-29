@@ -72,7 +72,7 @@ echo ""
 # expects + a project amalgame.lock pointing into it.
 FAKE_CACHE="$BUILD_DIR/cache"
 PKG_GIT="github.com/amalgame-lang/amalgame-messaging-mqtt"
-PKG_TAG="${PKG_TAG:-v0.2.0}"
+PKG_TAG="${PKG_TAG:-v0.3.0}"
 FAKE_SHA="deadbeefcafebabe0000000000000000000000ab"
 SHORT_SHA="${FAKE_SHA:0:8}"
 PKG_CACHE_DIR="$FAKE_CACHE/$PKG_GIT/${PKG_TAG}_${SHORT_SHA}"
@@ -113,7 +113,7 @@ run_test() {
         echo -e "${RED}FAIL${NC} (no .c)"; FAIL=$((FAIL + 1)); return
     fi
     gcc -O2 -I"$AMC_RUNTIME" -I"$PKG_RUNTIME" "$out_base.c" \
-        -lgc -lm -lcurl -ldl -lpthread -o "$out_base" 2>/dev/null
+        -lgc -lm -lcurl -ldl -lpthread -lssl -lcrypto -o "$out_base" 2>/dev/null
     if [ ! -x "$out_base" ]; then
         echo -e "${RED}FAIL${NC} (gcc link)"; FAIL=$((FAIL + 1)); return
     fi

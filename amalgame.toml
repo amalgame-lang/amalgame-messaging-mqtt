@@ -1,26 +1,42 @@
 [package]
 name              = "amalgame-messaging-mqtt"
-version           = "0.2.0"
+version           = "0.3.0"
 license           = "Apache-2.0"
-description       = "MQTT 3.1.1 client for Amalgame — pure-protocol over raw TCP, no vendored lib."
+description       = "MQTT 3.1.1 client for Amalgame — pure-protocol over TCP or TLS, no MQTT client lib. v0.3.0: binary payloads (PublishBytes, LastPayloadBytes), QoS 1 publish acknowledged by the broker, retained messages, Connect with options (user / password, last will binary or text with QoS and retain, keep alive, clean session, TLS with CA, client certificate and server name checked, timeout), the connection kept alive while waiting (PINGREQ at half the keep alive, a silent broker detected and the connection closed), messages arriving during an acknowledgement queued instead of lost, incoming QoS 1 / 2 acknowledged, TCP connect with a deadline, any I/O error closes the connection (IsOpen false). Open / Publish / Subscribe / WaitMessage unchanged."
 authors           = ["Bastien Mouget"]
-required-amalgame = ">=0.5.0"
+required-amalgame = ">=0.8.58"
 
 [stdlib]
 class     = "MQTT"
 header    = "runtime/Amalgame_Messaging_MQTT.h"
 namespace = "Amalgame.Messaging.MQTT"
+libs      = ["ssl", "crypto"]
 
 [stdlib.functions]
-Open         = { returns = "AmalgameMQTT*" }
-Close        = { returns = "void" }
-IsOpen       = { returns = "code_bool" }
-LastError    = { returns = "code_string" }
-Ping         = { returns = "code_bool" }
-Publish      = { returns = "code_bool" }
-Subscribe    = { returns = "code_bool" }
-WaitMessage  = { returns = "code_bool" }
-LastTopic    = { returns = "code_string" }
-LastPayload  = { returns = "code_string" }
+Open             = { returns = "AmalgameMQTT*" }
+Connect          = { returns = "AmalgameMQTT*" }
+Options          = { returns = "AmalgameMQTTOpts*" }
+OptUser          = { returns = "void" }
+OptWill          = { returns = "void" }
+OptWillText      = { returns = "void" }
+OptKeepAlive     = { returns = "void" }
+OptClean         = { returns = "void" }
+OptTls           = { returns = "void" }
+OptTimeout       = { returns = "void" }
+Close            = { returns = "void" }
+IsOpen           = { returns = "code_bool" }
+LastError        = { returns = "code_string" }
+Ping             = { returns = "code_bool" }
+Publish          = { returns = "code_bool" }
+PublishWith      = { returns = "code_bool" }
+PublishBytes     = { returns = "code_bool" }
+Subscribe        = { returns = "code_bool" }
+SubscribeQos     = { returns = "code_bool" }
+WaitMessage      = { returns = "code_bool" }
+LastTopic        = { returns = "code_string" }
+LastPayload      = { returns = "code_string" }
+LastPayloadBytes = { returns = "AmalgameList*", returns_generic = "List<int>" }
+LastRetain       = { returns = "code_bool" }
+LastQos          = { returns = "i64" }
 
 [dependencies]

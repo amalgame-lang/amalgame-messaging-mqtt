@@ -24,13 +24,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        amc-tag: [v0.6.0, v0.5.0]
+        amc-tag: [v0.8.90]
     steps:
       - uses: actions/checkout@v4
       - name: Install system deps
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y libgc-dev libcurl4-openssl-dev
+          sudo apt-get install -y libgc-dev libcurl4-openssl-dev libssl-dev mosquitto mosquitto-clients
       - name: Download amc ${{ matrix.amc-tag }}
         run: |
           set -e
@@ -46,3 +46,5 @@ jobs:
           echo "AMC_RUNTIME=$RUNNER_TEMP/amc-install/runtime" >> $GITHUB_ENV
       - name: Run tests
         run: ./tests/run_tests.sh "$AMC"
+      - name: Run v0.3.0 tests (own Mosquitto, throwaway CA)
+        run: ./tests/v3_test.sh "$AMC"

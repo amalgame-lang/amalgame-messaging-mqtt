@@ -1,0 +1,140 @@
+// v0.3.0 features, against a broker set up by tests/v3_test.sh :
+//   mqtt_v3 main <port>                binary, QoS 1, retain, queue during an ack, keep alive
+//   mqtt_v3 silent <port>              keep alive 2 s, then the broker is frozen : detected
+//   mqtt_v3 will <port>                connects with a binary last will, then waits to be killed
+//   mqtt_v3 auth <port> <user> <pass>  user / password
+//   mqtt_v3 tls <port> <ca> <cert> <key> [host]
+
+namespace Tests
+
+import Amalgame.Messaging.MQTT
+import Amalgame.Collections
+import Amalgame.String
+import Amalgame.Console
+
+public class Program {
+    public static void Check(ok: bool, name: string, why: string) {
+        if (ok) { Console.WriteLine("[PASS] " + name) } else { Console.WriteLine("[FAIL] " + name + " : " + why) }
+    }
+
+    public static List<int> AllBytes() {
+        let b: List<int> = new List<int>()
+        for i in 0..256 { b.Add(i) }
+        b.Add(0)
+        b.Add(255)
+        return b
+    }
+
+    public static bool Same(a: List<int>, b: List<int>) {
+        if (a.Count() != b.Count()) { return false }
+        let n: int = a.Count()
+        for i in 0..n {
+            let x: int = a.Get(i)
+            let y: int = b.Get(i)
+            if (x != y) { return false }
+        }
+        return true
+    }
+
+    public static void Main(string[] args) {
+        let mode: string = Args_Get(1)
+        let port: int = String.ToInt(Args_Get(2))
+
+        if (mode == "main") {
+            let o = MQTT.Options()
+            MQTT.OptKeepAlive(o, 2)
+            let m = MQTT.Connect("127.0.0.1", port, "amc-v3-main", o)
+            Program.Check(MQTT.IsOpen(m), "connect with options", MQTT.LastError(m))
+
+            // Binary, QoS 1 both ways.
+            Program.Check(MQTT.SubscribeQos(m, "amctest/bin", 1), "subscribe QoS 1", MQTT.LastError(m))
+            let sent: List<int> = Program.AllBytes()
+            Program.Check(MQTT.PublishBytes(m, "amctest/bin", sent, 1, false), "publish binary QoS 1 acknowledged", MQTT.LastError(m))
+            let got: bool = MQTT.WaitMessage(m, 2000)
+            let back: List<int> = MQTT.LastPayloadBytes(m)
+            Program.Check(got && Program.Same(sent, back), "binary payload intact (258 bytes, NUL and 255 included)", "got " + String.FromInt(back.Count()) + " bytes")
+            Program.Check(MQTT.LastQos(m) == 1, "received with QoS 1", String.FromInt(MQTT.LastQos(m)))
+
+            // Retained : a later subscriber gets it, marked retained.
+            Program.Check(MQTT.PublishWith(m, "amctest/ret", "kept", 1, true), "publish retained", MQTT.LastError(m))
+            let r = MQTT.Open("127.0.0.1", port, "amc-v3-ret")
+            MQTT.Subscribe(r, "amctest/ret")
+            let gr: bool = MQTT.WaitMessage(r, 2000)
+            Program.Check(gr && MQTT.LastPayload(r) == "kept" && MQTT.LastRetain(r), "retained message delivered to a later subscriber", MQTT.LastPayload(r))
+            MQTT.Close(r)
+            MQTT.PublishWith(m, "amctest/ret", "", 1, true)
+
+            // Messages arriving while waiting for an acknowledgement : queued, in order.
+            MQTT.Subscribe(m, "amctest/q")
+            for i in 0..50 { MQTT.Publish(m, "amctest/q", "n" + String.FromInt(i)) }
+            Program.Check(MQTT.PublishWith(m, "amctest/other", "x", 1, false), "QoS 1 acknowledged while 50 messages arrive", MQTT.LastError(m))
+            var inOrder: int = 0
+            for i in 0..50 {
+                if (MQTT.WaitMessage(m, 2000) && MQTT.LastPayload(m) == "n" + String.FromInt(i)) { inOrder = inOrder + 1 }
+            }
+            Program.Check(inOrder == 50, "the 50 messages queued during the ack, none lost, in order", String.FromInt(inOrder) + "/50")
+
+            // Keep alive 2 s : idle for 5 s, still connected (PINGREQ sent while waiting).
+            let idle: bool = MQTT.WaitMessage(m, 5000)
+            Program.Check(!idle && MQTT.IsOpen(m), "idle 5 s with keep alive 2 s : still connected", MQTT.LastError(m))
+            MQTT.Close(m)
+            Program.Check(!MQTT.IsOpen(m), "closed", "")
+            return
+        }
+
+        if (mode == "silent") {
+            let o = MQTT.Options()
+            MQTT.OptKeepAlive(o, 2)
+            let m = MQTT.Connect("127.0.0.1", port, "amc-v3-silent", o)
+            Program.Check(MQTT.IsOpen(m), "connect keep alive 2 s", MQTT.LastError(m))
+            Console.WriteLine("READY")
+            Console.Flush()
+            let got: bool = MQTT.WaitMessage(m, 8000)
+            Program.Check(!got && !MQTT.IsOpen(m) && String.Contains(MQTT.LastError(m), "silent"), "frozen broker detected, connection closed", MQTT.LastError(m))
+            return
+        }
+
+        if (mode == "will") {
+            let o = MQTT.Options()
+            let w: List<int> = new List<int>()
+            w.Add(1)
+            w.Add(0)
+            w.Add(200)
+            MQTT.OptWill(o, "amctest/will", w, 1, false)
+            let m = MQTT.Connect("127.0.0.1", port, "amc-v3-will", o)
+            Program.Check(MQTT.IsOpen(m), "connect with a last will", MQTT.LastError(m))
+            Console.WriteLine("READY")
+            Console.Flush()
+            MQTT.WaitMessage(m, 60000)
+            return
+        }
+
+        if (mode == "auth") {
+            let o = MQTT.Options()
+            MQTT.OptUser(o, Args_Get(3), Args_Get(4))
+            let m = MQTT.Connect("127.0.0.1", port, "amc-v3-auth", o)
+            if (MQTT.IsOpen(m)) { Console.WriteLine("OPEN") } else { Console.WriteLine("REFUSED " + MQTT.LastError(m)) }
+            MQTT.Close(m)
+            return
+        }
+
+        if (mode == "tls") {
+            var host: string = "127.0.0.1"
+            if (Args_Count() > 6) { host = Args_Get(6) }
+            let o = MQTT.Options()
+            MQTT.OptTls(o, Args_Get(3), Args_Get(4), Args_Get(5))
+            MQTT.OptTimeout(o, 3000)
+            let m = MQTT.Connect(host, port, "amc-v3-tls", o)
+            if (!MQTT.IsOpen(m)) {
+                Console.WriteLine("REFUSED " + MQTT.LastError(m))
+                return
+            }
+            MQTT.SubscribeQos(m, "amctest/tls", 1)
+            let sent: List<int> = Program.AllBytes()
+            MQTT.PublishBytes(m, "amctest/tls", sent, 1, false)
+            if (MQTT.WaitMessage(m, 3000) && Program.Same(sent, MQTT.LastPayloadBytes(m))) { Console.WriteLine("OPEN roundtrip") } else { Console.WriteLine("OPEN noroundtrip " + MQTT.LastError(m)) }
+            MQTT.Close(m)
+            return
+        }
+    }
+}
