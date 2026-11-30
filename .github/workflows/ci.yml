@@ -31,6 +31,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y libgc-dev libcurl4-openssl-dev libssl-dev mosquitto mosquitto-clients
+          # The packaged broker is confined by AppArmor to /etc/mosquitto : the
+          # v0.3.0 test starts its own with a configuration of its own.
+          for p in /etc/apparmor.d/*mosquitto*; do [ -f "$p" ] && sudo apparmor_parser -R "$p" || true; done
       - name: Download amc ${{ matrix.amc-tag }}
         run: |
           set -e
